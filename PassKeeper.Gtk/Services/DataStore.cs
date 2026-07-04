@@ -98,6 +98,11 @@ public class DataStore : IDataStore, IDisposable
         finally
         {
             _db.Dispose();
+
+            // Rebuild recria o arquivo do zero, então as permissões restritas
+            // aplicadas na abertura da conexão precisam ser reaplicadas aqui.
+            if (!OperatingSystem.IsWindows() && File.Exists(FullDbPath))
+                File.SetUnixFileMode(FullDbPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
         }
     }
 

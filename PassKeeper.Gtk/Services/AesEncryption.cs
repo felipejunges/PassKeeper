@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Cryptography.KeyDerivation;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -7,91 +6,116 @@ namespace PassKeeper.Gtk.Services;
 public static class AesEncryption
 {
     private const int KeySizeBytes = 32; // 256 bits
-    private const int IvSizeBytes = 16;  // AES block size
+    private const int NonceSizeBytes = 12; // recommended AES-GCM nonce size
+    private const int TagSizeBytes = 16;
     private const int SaltSizeBytes = 16;
     private const int Iterations = 100_000;
 
     public static byte[] Encrypt(string plainText, char[]? password)
     {
-        if (plainText is null) throw new ArgumentNullException(nameof(plainText));
         if (password is null) throw new ArgumentException("Password must not be empty.", nameof(password));
 
-        var salt = new byte[SaltSizeBytes];
-        RandomNumberGenerator.Fill(salt);
-
-        var key = DeriveKey(password, salt, KeySizeBytes);
-
-        using var aes = Aes.Create();
-        aes.Key = key;
-        aes.Mode = CipherMode.CBC;
-        aes.Padding = PaddingMode.PKCS7;
-
-        var iv = new byte[IvSizeBytes];
-        RandomNumberGenerator.Fill(iv);
-        aes.IV = iv;
-
-        using var ms = new MemoryStream();
-        using (var encryptor = aes.CreateEncryptor(aes.Key, aes.IV))
-        using (var cs = new CryptoStream(ms, encryptor, CryptoStreamMode.Write))
-        using (var sw = new StreamWriter(cs, Encoding.UTF8))
+        var keyMaterial = Encoding.UTF8.GetBytes(password);
+        try
         {
-            sw.Write(plainText);
+            return Encrypt(plainText, keyMaterial);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(keyMaterial);
+        }
+    }
+
+    public static string Decrypt(byte[] combined, char[]? password)
+    {
+        if (password is null) throw new ArgumentException("Password must not be empty.", nameof(password));
+
+        var keyMaterial = Encoding.UTF8.GetBytes(password);
+        try
+        {
+            return Decrypt(combined, keyMaterial);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(keyMaterial);
+        }
+    }
+
+    public static byte[] Encrypt(string plainText, byte[]? keyMaterial)
+    {
+        if (plainText is null) throw new ArgumentNullException(nameof(plainText));
+        if (keyMaterial is null || keyMaterial.Length == 0)
+            throw new ArgumentException("Key material must not be empty.", nameof(keyMaterial));
+
+        var salt = RandomNumberGenerator.GetBytes(SaltSizeBytes);
+        var key = DeriveKey(keyMaterial, salt, KeySizeBytes);
+
+        var plainBytes = Encoding.UTF8.GetBytes(plainText);
+        var nonce = RandomNumberGenerator.GetBytes(NonceSizeBytes);
+        var cipherBytes = new byte[plainBytes.Length];
+        var tag = new byte[TagSizeBytes];
+
+        try
+        {
+            using var aesGcm = new AesGcm(key, TagSizeBytes);
+            aesGcm.Encrypt(nonce, plainBytes, cipherBytes, tag);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(key);
+            CryptographicOperations.ZeroMemory(plainBytes);
         }
 
-        var cipherBytes = ms.ToArray();
-
-        var result = new byte[salt.Length + iv.Length + cipherBytes.Length];
-        Buffer.BlockCopy(salt, 0, result, 0, salt.Length);
-        Buffer.BlockCopy(iv, 0, result, salt.Length, iv.Length);
-        Buffer.BlockCopy(cipherBytes, 0, result, salt.Length + iv.Length, cipherBytes.Length);
+        var result = new byte[salt.Length + nonce.Length + tag.Length + cipherBytes.Length];
+        var offset = 0;
+        Buffer.BlockCopy(salt, 0, result, offset, salt.Length); offset += salt.Length;
+        Buffer.BlockCopy(nonce, 0, result, offset, nonce.Length); offset += nonce.Length;
+        Buffer.BlockCopy(tag, 0, result, offset, tag.Length); offset += tag.Length;
+        Buffer.BlockCopy(cipherBytes, 0, result, offset, cipherBytes.Length);
         return result;
     }
 
-    // Decrypt(salt+iv+ciphertext, password) -> plaintext
-    public static string Decrypt(byte[] combined, char[]? password)
+    // Decrypt(salt+nonce+tag+ciphertext, keyMaterial) -> plaintext
+    public static string Decrypt(byte[] combined, byte[]? keyMaterial)
     {
         if (combined is null) throw new ArgumentNullException(nameof(combined));
-        if (password is null) throw new ArgumentException("Password must not be empty.", nameof(password));
+        if (keyMaterial is null || keyMaterial.Length == 0)
+            throw new ArgumentException("Key material must not be empty.", nameof(keyMaterial));
 
-        var minLength = SaltSizeBytes + IvSizeBytes + 1;
+        var minLength = SaltSizeBytes + NonceSizeBytes + TagSizeBytes;
         if (combined.Length < minLength) throw new ArgumentException("Invalid cipher data", nameof(combined));
 
         var salt = new byte[SaltSizeBytes];
         Buffer.BlockCopy(combined, 0, salt, 0, salt.Length);
 
-        var iv = new byte[IvSizeBytes];
-        Buffer.BlockCopy(combined, salt.Length, iv, 0, iv.Length);
+        var nonce = new byte[NonceSizeBytes];
+        Buffer.BlockCopy(combined, salt.Length, nonce, 0, nonce.Length);
 
-        var cipherBytes = new byte[combined.Length - salt.Length - iv.Length];
-        Buffer.BlockCopy(combined, salt.Length + iv.Length, cipherBytes, 0, cipherBytes.Length);
+        var tag = new byte[TagSizeBytes];
+        Buffer.BlockCopy(combined, salt.Length + nonce.Length, tag, 0, tag.Length);
 
-        var key = DeriveKey(password, salt, KeySizeBytes);
+        var cipherLength = combined.Length - salt.Length - nonce.Length - tag.Length;
+        var cipherBytes = new byte[cipherLength];
+        Buffer.BlockCopy(combined, salt.Length + nonce.Length + tag.Length, cipherBytes, 0, cipherLength);
 
-        using var aes = Aes.Create();
-        aes.Key = key;
-        aes.IV = iv;
-        aes.Mode = CipherMode.CBC;
-        aes.Padding = PaddingMode.PKCS7;
+        var key = DeriveKey(keyMaterial, salt, KeySizeBytes);
+        var plainBytes = new byte[cipherLength];
 
-        using var ms = new MemoryStream(cipherBytes);
-        using var decryptor = aes.CreateDecryptor(aes.Key, aes.IV);
-        using var cs = new CryptoStream(ms, decryptor, CryptoStreamMode.Read);
-        using var sr = new StreamReader(cs, Encoding.UTF8);
-        return sr.ReadToEnd();
+        try
+        {
+            using var aesGcm = new AesGcm(key, TagSizeBytes);
+            aesGcm.Decrypt(nonce, cipherBytes, tag, plainBytes);
+            return Encoding.UTF8.GetString(plainBytes);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(key);
+            CryptographicOperations.ZeroMemory(plainBytes);
+        }
     }
 
-    private static byte[] DeriveKey(char[] password, byte[] salt, int keyBytes)
+    private static byte[] DeriveKey(byte[] keyMaterial, byte[] salt, int keyBytes)
     {
-        // aqui a senha é convertida para um string, menos seguro que um char[]
-        // TODO: validar nas próximas versões da lib ou se não existe outra forma de derivar a chave 
-        
-        var passwordBytes = Encoding.UTF8.GetBytes(password);
-        return KeyDerivation.Pbkdf2(
-            password: Encoding.UTF8.GetString(passwordBytes),
-            salt: salt,
-            prf: KeyDerivationPrf.HMACSHA256,
-            iterationCount: Iterations,
-            numBytesRequested: keyBytes
-        );
+        return Rfc2898DeriveBytes.Pbkdf2(keyMaterial, salt, Iterations, HashAlgorithmName.SHA256, keyBytes);
     }
 }

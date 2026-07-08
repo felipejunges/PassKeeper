@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using LiteDB;
 using LiteDB.Engine;
 using PassKeeper.Gtk.Interfaces.Services;
@@ -14,8 +15,9 @@ public class DataStore : IDataStore, IDisposable
     private bool _disposed;
 
     public static TimeSpan TimeToHardDelete = TimeSpan.FromDays(30);
-    
-    private const int CurrentDbVersion = 2;
+
+    private const int CurrentDbVersion = 3;
+    private const int PasswordsKeySizeBytes = 32;
     
     public string FullDbPath { get; }
 
@@ -29,6 +31,9 @@ public class DataStore : IDataStore, IDisposable
         var dir = Path.GetDirectoryName(path) ?? ".";
         Directory.CreateDirectory(dir);
 
+        if (!OperatingSystem.IsWindows())
+            File.SetUnixFileMode(dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
         FullDbPath = path;
 
         var conn = new ConnectionString
@@ -36,11 +41,14 @@ public class DataStore : IDataStore, IDisposable
             Filename = FullDbPath,
             Password = password
         };
-        
+
         try
         {
             _db = new LiteDatabase(conn);
-            
+
+            if (!OperatingSystem.IsWindows() && File.Exists(FullDbPath))
+                File.SetUnixFileMode(FullDbPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+
             ValidateAndUpgrade();
             
             _itens = _db.GetCollection<Item>("items");
@@ -90,6 +98,11 @@ public class DataStore : IDataStore, IDisposable
         finally
         {
             _db.Dispose();
+
+            // Rebuild recria o arquivo do zero, então as permissões restritas
+            // aplicadas na abertura da conexão precisam ser reaplicadas aqui.
+            if (!OperatingSystem.IsWindows() && File.Exists(FullDbPath))
+                File.SetUnixFileMode(FullDbPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
         }
     }
 
@@ -186,13 +199,12 @@ public class DataStore : IDataStore, IDisposable
         return value?.Value ?? throw new KeyNotFoundException($"Configuration key '{key}' not found.");
     }
 
-    private char[] GetPasswordsKey()
+    private byte[] GetPasswordsKey()
     {
-        var randomNewKey = Guid.NewGuid().ToByteArray();
+        var randomNewKey = RandomNumberGenerator.GetBytes(PasswordsKeySizeBytes);
         var bytes = GetDbConfiguration("PasswordsKey", randomNewKey) as byte[];
-        var key = System.Text.Encoding.UTF8.GetChars(bytes!);
-        
-        return key;
+
+        return bytes!;
     }
 
     private ItemView MapToItemView(Item item) => MapToItemView(item, false);

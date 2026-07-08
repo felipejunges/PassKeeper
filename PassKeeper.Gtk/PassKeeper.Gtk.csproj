@@ -5,8 +5,8 @@
         <TargetFramework>net10.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
-        <AssemblyVersion>1.0.3</AssemblyVersion>
-        <FileVersion>1.0.3</FileVersion>
+        <AssemblyVersion>1.1.0</AssemblyVersion>
+        <FileVersion>1.1.0</FileVersion>
         <ApplicationIcon>app_logo_square_centered.ico</ApplicationIcon>
         <PublishSingleFile>true</PublishSingleFile>
         <SelfContained>true</SelfContained>
@@ -17,9 +17,9 @@
       <PackageReference Include="ErrorOr" Version="2.0.1" />
       <PackageReference Include="GtkSharp" Version="3.24.24.95" />
       <PackageReference Include="LiteDB" Version="5.0.21" />
-      <PackageReference Include="Microsoft.AspNetCore.Cryptography.KeyDerivation" Version="10.0.1" />
-      <PackageReference Include="Microsoft.AspNetCore.DataProtection" Version="10.0.1" />
-      <PackageReference Include="Microsoft.AspNetCore.DataProtection.Extensions" Version="10.0.1" />
+      <PackageReference Include="Microsoft.AspNetCore.Cryptography.KeyDerivation" Version="10.0.9" />
+      <PackageReference Include="Microsoft.AspNetCore.DataProtection" Version="10.0.9" />
+      <PackageReference Include="Microsoft.AspNetCore.DataProtection.Extensions" Version="10.0.9" />
     </ItemGroup>
 
 </Project>

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using LiteDB;
 using LiteDB.Engine;
 using PassKeeper.Gtk.Interfaces.Services;
@@ -18,7 +19,14 @@ public class DataStore : IDataStore, IDisposable
 
     private const int CurrentDbVersion = 3;
     private const int PasswordsKeySizeBytes = 32;
-    
+
+    private const int VerifierSaltSizeBytes = 16;
+    private const int VerifierHashSizeBytes = 32;
+    private const int VerifierIterations = 10_000;
+
+    private byte[] _passwordVerifierSalt = [];
+    private byte[] _passwordVerifierHash = [];
+
     public string FullDbPath { get; }
 
     public DataStore(string? password, bool debug)
@@ -50,11 +58,13 @@ public class DataStore : IDataStore, IDisposable
                 File.SetUnixFileMode(FullDbPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
 
             ValidateAndUpgrade();
-            
+
             _itens = _db.GetCollection<Item>("items");
             _configuration = _db.GetCollection<AppConfiguration>("configuration");
-            
+
             _itens.EnsureIndex<string>(x => x.Title);
+
+            SetPasswordVerifier(password);
         }
         catch (LiteException ex) when (ex.Message.Contains("Invalid password"))
         {
@@ -81,14 +91,32 @@ public class DataStore : IDataStore, IDisposable
         return Path.Combine(paths.ToArray());
     }
 
+    public bool VerifyPassword(string password)
+    {
+        var candidate = ComputeVerifierHash(password, _passwordVerifierSalt);
+        try
+        {
+            return CryptographicOperations.FixedTimeEquals(candidate, _passwordVerifierHash);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(candidate);
+        }
+    }
+
     public void ChangeDbPassword(string newPassword)
     {
+        if (string.IsNullOrWhiteSpace(newPassword))
+            throw new ArgumentException("A non-empty password is required to encrypt the database.", nameof(newPassword));
+
         try
         {
             _db.Rebuild(new RebuildOptions
             {
                 Password = newPassword
             });
+
+            SetPasswordVerifier(newPassword);
         }
         catch (LiteException ex)
         {
@@ -103,6 +131,25 @@ public class DataStore : IDataStore, IDisposable
             // aplicadas na abertura da conexão precisam ser reaplicadas aqui.
             if (!OperatingSystem.IsWindows() && File.Exists(FullDbPath))
                 File.SetUnixFileMode(FullDbPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+    }
+
+    private void SetPasswordVerifier(string password)
+    {
+        _passwordVerifierSalt = RandomNumberGenerator.GetBytes(VerifierSaltSizeBytes);
+        _passwordVerifierHash = ComputeVerifierHash(password, _passwordVerifierSalt);
+    }
+
+    private static byte[] ComputeVerifierHash(string password, byte[] salt)
+    {
+        var passwordBytes = Encoding.UTF8.GetBytes(password);
+        try
+        {
+            return Rfc2898DeriveBytes.Pbkdf2(passwordBytes, salt, VerifierIterations, HashAlgorithmName.SHA256, VerifierHashSizeBytes);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(passwordBytes);
         }
     }
 
@@ -295,6 +342,8 @@ public class DataStore : IDataStore, IDisposable
     {
         if (_disposed) return;
         _db.Dispose();
+        CryptographicOperations.ZeroMemory(_passwordVerifierSalt);
+        CryptographicOperations.ZeroMemory(_passwordVerifierHash);
         _disposed = true;
         GC.SuppressFinalize(this);
     }

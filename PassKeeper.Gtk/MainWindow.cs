@@ -275,22 +275,41 @@ public class MainWindow : Window
     
     private void OnChangeDbPasswordActivated(object? sender, EventArgs e)
     {
-        // TODO: ask the current password and validate it before changing to a new one
-        
-        // TODO: ask to confirm the new password
-
         if (_dataStore is null) return;
-        
-        var keyResponse = GenericDialogs.ShowInputDialog(this, "Enter the new key:", true);
-        if (keyResponse.Item1)
-        {
-            var value = keyResponse.Item2;
-            
-            _dataStore.ChangeDbPassword(value);
 
-            OpenNewDbConnection(value);
-            GetItems();
+        var currentResponse = GenericDialogs.ShowInputDialog(this, "Enter the current key:", true);
+        if (!currentResponse.Item1) return;
+
+        if (!_dataStore.VerifyPassword(currentResponse.Item2))
+        {
+            GenericDialogs.ShowErrorDialog(this, "The current key is incorrect.");
+            return;
         }
+
+        var newResponse = GenericDialogs.ShowInputDialog(this, "Enter the new key:", true);
+        if (!newResponse.Item1) return;
+
+        var confirmResponse = GenericDialogs.ShowInputDialog(this, "Confirm the new key:", true);
+        if (!confirmResponse.Item1) return;
+
+        if (string.IsNullOrWhiteSpace(newResponse.Item2))
+        {
+            GenericDialogs.ShowErrorDialog(this, "The new key must not be empty.");
+            return;
+        }
+
+        if (newResponse.Item2 != confirmResponse.Item2)
+        {
+            GenericDialogs.ShowErrorDialog(this, "The new key and its confirmation do not match.");
+            return;
+        }
+
+        var value = newResponse.Item2;
+
+        _dataStore.ChangeDbPassword(value);
+
+        OpenNewDbConnection(value);
+        GetItems();
     }
 
     private void OnExitItemActivated(object? o, EventArgs eventArgs)

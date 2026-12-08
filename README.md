@@ -39,6 +39,25 @@ We welcome suggestions and feedback, especially regarding how to improve the sec
 2. Install the required dependencies
 3. Build and run the application using your preferred .NET tools
 
+## Building the installers
+
+`packaging/build-installers.sh` builds self-contained installers into `artifacts/` (no .NET runtime needed on the target machine):
+
+- `PassKeeper-<version>-linux-amd64.deb` for Debian, Ubuntu, Mint, ... It installs to `/opt/passkeeper`, adds the `passkeeper` command and an application menu entry.
+- `PassKeeper-<version>-win-x64-setup.exe` for Windows 10/11. It adds Start Menu and desktop shortcuts and an uninstaller.
+
+Requirements: .NET SDK, `dpkg-deb` (Linux package) and Docker (the Windows installer is compiled with Inno Setup in a container).
+
+```bash
+./packaging/build-installers.sh            # both
+./packaging/build-installers.sh linux      # only the .deb
+./packaging/build-installers.sh windows    # only the Windows installer
+
+sudo apt install ./artifacts/PassKeeper-<version>-linux-amd64.deb
+```
+
+The version comes from `<Version>` in `PassKeeper.Gtk/PassKeeper.Gtk.csproj`.
+
 ## License
 
 This project is open source and available under the MIT License.

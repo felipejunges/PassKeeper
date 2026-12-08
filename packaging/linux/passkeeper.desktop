@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=PassKeeper
+Comment=Store your passwords in an encrypted local database
+Exec=passkeeper
+Icon=passkeeper
+Terminal=false
+StartupWMClass=PassKeeper
+Categories=Utility;Security;
+Keywords=password;passwords;vault;keys;security;

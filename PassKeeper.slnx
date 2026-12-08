@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="PassKeeper.Gtk/PassKeeper.Gtk.csproj" />
+  <Project Path="PassKeeper.Tests/PassKeeper.Tests.csproj" />
+</Solution>

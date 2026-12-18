@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PassKeeper.ViewModels"
+             x:Class="PassKeeper.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+
+    <ScrollViewer>
+        <StackPanel MaxWidth="640" Spacing="16">
+            <TextBlock Text="Settings" Classes="title"/>
+
+            <Border Classes="card" Padding="20">
+                <StackPanel Spacing="10">
+                    <Label Content="Days to keep deleted items" Target="DaysBox" Padding="0"/>
+                    <NumericUpDown Name="DaysBox" Value="{Binding RetentionDays}" Width="180" HorizontalAlignment="Left"
+                                   Minimum="{Binding MinimumDays}" Maximum="{Binding MaximumDays}"
+                                   Increment="1" FormatString="0" ParsingNumberStyle="Integer"/>
+                    <TextBlock Classes="muted" TextWrapping="Wrap" FontSize="13"
+                               Text="After this many days, deleted items are removed permanently the next time you unlock the vault."/>
+                    <TextBlock Text="{Binding Warning}" Classes="error"
+                               IsVisible="{Binding Warning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card" Padding="20">
+                <StackPanel Spacing="10">
+                    <Label Content="Seconds without interaction before locking" Target="AutoLockBox" Padding="0"/>
+                    <NumericUpDown Name="AutoLockBox" Value="{Binding AutoLockSeconds}" Width="180" HorizontalAlignment="Left"
+                                   Minimum="{Binding MinimumSeconds}" Maximum="{Binding MaximumSeconds}"
+                                   Increment="30" FormatString="0" ParsingNumberStyle="Integer"/>
+                    <TextBlock Classes="muted" TextWrapping="Wrap" FontSize="13"
+                               Text="The vault locks when you have not used the mouse or keyboard in this window for this long. Unsaved changes are lost."/>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card" Padding="20">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Master password" FontWeight="SemiBold"/>
+                    <TextBlock Classes="muted" TextWrapping="Wrap" FontSize="13"
+                               Text="The password that unlocks this vault."/>
+                    <Button Name="ChangePasswordButton" Content="Change master password" Classes="quiet" Command="{Binding ChangePasswordCommand}"/>
+                    <TextBlock Text="{Binding PasswordStatus}" TextWrapping="Wrap"
+                               IsVisible="{Binding PasswordStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="{Binding Error}" Classes="error"
+                       IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Name="SaveSettingsButton" Content="Save" Classes="accent" Command="{Binding SaveCommand}" IsDefault="True"/>
+                <Button Content="Cancel" Classes="quiet" Command="{Binding CancelCommand}" IsCancel="True"/>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

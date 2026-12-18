@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PassKeeper.ViewModels"
+             x:Class="PassKeeper.Views.EntryEditorView"
+             x:DataType="vm:EntryEditorViewModel">
+
+    <DockPanel MaxWidth="640">
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Heading}" Classes="title" Margin="0,0,0,16"/>
+
+        <StackPanel DockPanel.Dock="Bottom" Spacing="12" Margin="0,16,0,0">
+            <TextBlock Text="{Binding Dates}" Classes="muted" FontSize="12" TextWrapping="Wrap"
+                       IsVisible="{Binding IsExisting}"/>
+            <TextBlock Text="{Binding Error}" Classes="error"
+                       IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" IsVisible="{Binding !IsConfirmingDelete}">
+                <Panel>
+                    <Button Name="SaveButton" Content="Save" Classes="accent" Command="{Binding SaveCommand}"
+                            IsDefault="True" IsVisible="{Binding !IsDeleted}"/>
+                    <Button Content="Restore" Classes="accent" Command="{Binding RestoreCommand}"
+                            IsVisible="{Binding IsDeleted}"/>
+                </Panel>
+                <Button Grid.Column="1" Content="Cancel" Classes="quiet" Command="{Binding CancelCommand}" IsCancel="True"/>
+                <Button Grid.Column="3" Name="DeleteButton" Content="{Binding DeleteText}" Classes="quiet danger" Command="{Binding AskDeleteCommand}"
+                        IsVisible="{Binding IsExisting}"/>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" IsVisible="{Binding IsConfirmingDelete}">
+                <TextBlock Text="{Binding DeleteQuestion}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                <Button Grid.Column="1" Content="Keep it" Classes="quiet" Command="{Binding KeepItemCommand}"/>
+                <Button Grid.Column="2" Name="ConfirmDeleteButton" Content="{Binding DeleteText}" Classes="quiet danger" Command="{Binding DeleteCommand}"/>
+            </Grid>
+        </StackPanel>
+
+        <Border Classes="card" VerticalAlignment="Top" ClipToBounds="True">
+            <ScrollViewer>
+                <StackPanel Spacing="14" Margin="20" IsEnabled="{Binding !IsDeleted}">
+                    <StackPanel>
+                        <Label Content="Title" Target="TitleBox"/>
+                        <TextBox Name="TitleBox" Text="{Binding Title}"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <Label Content="Group" Target="GroupBox"/>
+                        <ComboBox Name="GroupBox" IsEditable="True" HorizontalAlignment="Stretch"
+                                  ItemsSource="{Binding Groups}" Text="{Binding Group, Mode=TwoWay}"
+                                  PlaceholderText="Choose a group or type a new one"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <Label Content="Username" Target="UsernameBox"/>
+                        <TextBox Name="UsernameBox" Text="{Binding Username}"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <Label Content="Email" Target="EmailBox"/>
+                        <TextBox Name="EmailBox" Text="{Binding Email}"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <Label Content="Password" Target="PasswordBox"/>
+                        <TextBox Name="PasswordBox" Text="{Binding Password}" PasswordChar="•" Classes="revealPasswordButton"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <Label Content="Website" Target="UrlBox"/>
+                        <TextBox Name="UrlBox" Text="{Binding Url}"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <Label Content="Notes" Target="NotesBox"/>
+                        <TextBox Name="NotesBox" Text="{Binding Notes}"
+                                 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90"/>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+    </DockPanel>
+
+</UserControl>

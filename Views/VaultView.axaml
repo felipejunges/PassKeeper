@@ -1,0 +1,141 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PassKeeper.ViewModels"
+             xmlns:m="using:PassKeeper.Models"
+             xmlns:v="using:PassKeeper.Views"
+             x:Class="PassKeeper.Views.VaultView"
+             x:DataType="vm:VaultViewModel"
+             Name="Root">
+
+    <Panel Margin="24,20">
+        <ContentControl Content="{Binding Page}"/>
+
+        <DockPanel IsVisible="{Binding IsListVisible}">
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,16">
+                <TextBox Name="FilterBox" Text="{Binding Filter, Delay=500}" Watermark="Filter by title"
+                         Classes="clearButton" AutomationProperties.Name="Filter by title">
+                    <TextBox.InnerLeftContent>
+                        <PathIcon Data="{StaticResource SearchIcon}" Width="16" Height="16" Margin="12,0,0,0"
+                                  Foreground="{DynamicResource MutedTextBrush}"/>
+                    </TextBox.InnerLeftContent>
+                </TextBox>
+                <Button Name="MoreButton" Grid.Column="1" Classes="quiet" Padding="12,8"
+                        Command="{Binding ToggleMoreOptionsCommand}"
+                        ToolTip.Tip="More options" AutomationProperties.Name="More options">
+                    <PathIcon Data="{StaticResource TuneIcon}"/>
+                </Button>
+                <Button Name="NewButton" Grid.Column="2" Classes="accent" Command="{Binding NewCommand}"
+                        AutomationProperties.Name="New item">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{StaticResource PlusIcon}"/>
+                        <TextBlock Text="New item"/>
+                    </StackPanel>
+                </Button>
+                <Button Name="LockButton" Grid.Column="3" Classes="quiet" Command="{Binding LockCommand}"
+                        AutomationProperties.Name="Lock">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{StaticResource LockIcon}"/>
+                        <TextBlock Text="Lock"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,16"
+                  IsVisible="{Binding AreMoreOptionsVisible}">
+                <CheckBox Name="DeletedBox" Content="Show deleted items" IsChecked="{Binding ShowDeleted}"/>
+                <Button Name="SettingsButton" Grid.Column="1" Content="Settings" Classes="quiet"
+                        Command="{Binding OpenSettingsCommand}"/>
+            </Grid>
+
+            <TextBlock DockPanel.Dock="Top" Text="{Binding Error}" Classes="error" Margin="0,0,0,16"
+                       IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+            <ListBox Name="GroupBar" DockPanel.Dock="Top" Classes="chips" Margin="0,0,0,16"
+                     IsVisible="{Binding HasGroups}" AutomationProperties.Name="Groups"
+                     ItemsSource="{Binding GroupOptions}" SelectedItem="{Binding SelectedGroup}">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel ItemSpacing="8" LineSpacing="8"/>
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:GroupOption">
+                        <TextBlock Text="{Binding Label}" MaxWidth="200" TextTrimming="CharacterEllipsis"/>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <Panel>
+                <TextBlock Text="{Binding EmptyMessage}" Classes="muted" TextWrapping="Wrap"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <ScrollViewer>
+                    <ItemsControl Name="EntryList" ItemsSource="{Binding VisibleEntries}"
+                                  KeyboardNavigation.TabNavigation="Local">
+                        <!-- Builds only the cards on screen; building all of them makes every filter change slow. -->
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="m:VaultEntry">
+                                <Border Classes="card" Margin="0,0,0,10" ClipToBounds="True">
+                                    <Grid ColumnDefinitions="*,Auto,Auto">
+                                        <Button Classes="row" AutomationProperties.Name="{Binding Title}"
+                                                Command="{Binding #Root.((vm:VaultViewModel)DataContext).OpenCommand}"
+                                                CommandParameter="{Binding}">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                                                <Border Classes="badge">
+                                                    <TextBlock Text="{Binding Title, Converter={x:Static v:Converters.Initial}}"/>
+                                                </Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Username}" Classes="muted" FontSize="13"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               IsVisible="{Binding Username, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                                    <TextBlock Classes="muted" FontSize="13" TextTrimming="CharacterEllipsis"
+                                                               Text="{Binding DeletedAt, Converter={x:Static v:Converters.DeletedOn}}"
+                                                               IsVisible="{Binding DeletedAt, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                                </StackPanel>
+                                                <Border Grid.Column="2" Classes="tag" VerticalAlignment="Center"
+                                                        IsVisible="{Binding Group, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                                    <TextBlock Text="{Binding Group}" MaxWidth="120"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                </Border>
+                                            </Grid>
+                                        </Button>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" Margin="4,0,12,0"
+                                                    VerticalAlignment="Center"
+                                                    IsVisible="{Binding DeletedAt, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                            <Button Name="RestoreButton" Content="Restore" Classes="quiet"
+                                                    Command="{Binding #Root.((vm:VaultViewModel)DataContext).RestoreCommand}"
+                                                    CommandParameter="{Binding}"/>
+                                            <Button Name="HardDeleteButton" Content="Hard delete now" Classes="quiet danger"
+                                                    Command="{Binding #Root.((vm:VaultViewModel)DataContext).HardDeleteCommand}"
+                                                    CommandParameter="{Binding}"/>
+                                        </StackPanel>
+                                        <Panel Grid.Column="1"
+                                               IsVisible="{Binding DeletedAt, Converter={x:Static ObjectConverters.IsNull}}">
+                                            <Button Name="CopyButton" Classes="quiet" Margin="4,0,12,0"
+                                                    VerticalAlignment="Center" AutomationProperties.Name="Copy password"
+                                                    IsVisible="{Binding !Password.IsEmpty}"
+                                                    Command="{Binding #Root.((vm:VaultViewModel)DataContext).CopyPasswordCommand}"
+                                                    CommandParameter="{Binding}">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <PathIcon Data="{StaticResource CopyIcon}"/>
+                                                    <TextBlock Text="Copy password"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </Panel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Panel>
+        </DockPanel>
+    </Panel>
+
+</UserControl>

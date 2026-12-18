@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PassKeeper.ViewModels"
+             x:Class="PassKeeper.Views.UnlockView"
+             x:DataType="vm:UnlockViewModel">
+
+    <Border Classes="card" Width="400" Padding="32" VerticalAlignment="Center">
+        <StackPanel Spacing="16">
+            <Border Classes="badge" Width="52" Height="52" CornerRadius="14" HorizontalAlignment="Left">
+                <PathIcon Data="{StaticResource LockIcon}" Width="24" Height="24"/>
+            </Border>
+            <TextBlock Text="{Binding Heading}" Classes="title"/>
+            <TextBlock IsVisible="{Binding IsNew}" Classes="muted" TextWrapping="Wrap" LineHeight="21"
+                       Text="This password encrypts everything. It cannot be recovered, so if you forget it your data is lost."/>
+
+            <StackPanel Spacing="12" IsEnabled="{Binding !SubmitCommand.IsRunning}">
+                <TextBox Name="PasswordBox" Text="{Binding Password}" PasswordChar="•" Classes="revealPasswordButton"
+                         Watermark="Master password" AutomationProperties.Name="Master password"/>
+                <TextBox Name="ConfirmationBox" Text="{Binding Confirmation}" PasswordChar="•" IsVisible="{Binding IsNew}"
+                         Watermark="Repeat master password" AutomationProperties.Name="Repeat master password"/>
+                <Button Name="SubmitButton" Content="{Binding SubmitText}" Command="{Binding SubmitCommand}" IsDefault="True"
+                        Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+            </StackPanel>
+
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding SubmitCommand.IsRunning}"/>
+            <TextBlock Text="{Binding Error}" Classes="error"
+                       IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        </StackPanel>
+    </Border>
+
+</UserControl>

@@ -23,7 +23,7 @@ public partial class VaultViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(VisibleEntries), nameof(EmptyMessage))]
     private string? _filter = "";
 
-    // The list control sets this to null while its options are being replaced; null acts as "All".
+    // The list control sets this to null while its options are being replaced; null acts as "All groups".
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(VisibleEntries), nameof(EmptyMessage))]
     private GroupOption? _selectedGroup = GroupOption.All;

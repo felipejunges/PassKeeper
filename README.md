@@ -35,7 +35,7 @@ Building the package also requires `dpkg-deb`, which these distributions already
 
 ```bash
 packaging/build-installers.sh linux
-sudo apt install ./artifacts/PassKeeper-2.0.0-linux-amd64.deb
+sudo apt install ./artifacts/PassKeeper-2.0.1-linux-amd64.deb
 ```
 
 Then open **PassKeeper** from the applications menu, or run `passkeeper` in a terminal.
@@ -54,7 +54,7 @@ The installer is built by a Bash script that runs Inno Setup in [Docker](https:/
 packaging/build-installers.sh windows
 ```
 
-Run `artifacts/PassKeeper-2.0.0-win-x64-setup.exe` on Windows and follow the steps. The installer isn't code-signed, so Windows may show a SmartScreen warning.
+Run `artifacts/PassKeeper-2.0.1-win-x64-setup.exe` on Windows and follow the steps. The installer isn't code-signed, so Windows may show a SmartScreen warning.
 
 To uninstall, use **Settings > Apps** in Windows.
 

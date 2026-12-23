@@ -11,7 +11,7 @@
         <ContentControl Content="{Binding Page}"/>
 
         <DockPanel IsVisible="{Binding IsListVisible}">
-            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,16">
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,16">
                 <TextBox Name="FilterBox" Text="{Binding Filter, Delay=500}" Watermark="Filter by title"
                          Classes="clearButton" AutomationProperties.Name="Filter by title">
                     <TextBox.InnerLeftContent>
@@ -19,24 +19,31 @@
                                   Foreground="{DynamicResource MutedTextBrush}"/>
                     </TextBox.InnerLeftContent>
                 </TextBox>
-                <Button Name="MoreButton" Grid.Column="1" Classes="quiet" Padding="12,8"
+                <ComboBox Name="GroupBox" Grid.Column="1" Width="160"
+                          IsVisible="{Binding HasGroups}" AutomationProperties.Name="Group"
+                          ItemsSource="{Binding GroupOptions}" SelectedItem="{Binding SelectedGroup}"
+                          TextSearch.TextBinding="{Binding Label, DataType=vm:GroupOption}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:GroupOption">
+                            <TextBlock Text="{Binding Label}" MaxWidth="280" TextTrimming="CharacterEllipsis"/>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Name="MoreButton" Grid.Column="2" Classes="quiet" Padding="12,8"
                         Command="{Binding ToggleMoreOptionsCommand}"
                         ToolTip.Tip="More options" AutomationProperties.Name="More options">
                     <PathIcon Data="{StaticResource TuneIcon}"/>
                 </Button>
-                <Button Name="NewButton" Grid.Column="2" Classes="accent" Command="{Binding NewCommand}"
+                <Button Name="NewButton" Grid.Column="3" Classes="accent" Command="{Binding NewCommand}"
                         AutomationProperties.Name="New item">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <PathIcon Data="{StaticResource PlusIcon}"/>
                         <TextBlock Text="New item"/>
                     </StackPanel>
                 </Button>
-                <Button Name="LockButton" Grid.Column="3" Classes="quiet" Command="{Binding LockCommand}"
-                        AutomationProperties.Name="Lock">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <PathIcon Data="{StaticResource LockIcon}"/>
-                        <TextBlock Text="Lock"/>
-                    </StackPanel>
+                <Button Name="LockButton" Grid.Column="4" Classes="quiet" Padding="12,8" Command="{Binding LockCommand}"
+                        ToolTip.Tip="Lock" AutomationProperties.Name="Lock">
+                    <PathIcon Data="{StaticResource LockIcon}"/>
                 </Button>
             </Grid>
 
@@ -49,21 +56,6 @@
 
             <TextBlock DockPanel.Dock="Top" Text="{Binding Error}" Classes="error" Margin="0,0,0,16"
                        IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-
-            <ListBox Name="GroupBar" DockPanel.Dock="Top" Classes="chips" Margin="0,0,0,16"
-                     IsVisible="{Binding HasGroups}" AutomationProperties.Name="Groups"
-                     ItemsSource="{Binding GroupOptions}" SelectedItem="{Binding SelectedGroup}">
-                <ListBox.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <WrapPanel ItemSpacing="8" LineSpacing="8"/>
-                    </ItemsPanelTemplate>
-                </ListBox.ItemsPanel>
-                <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:GroupOption">
-                        <TextBlock Text="{Binding Label}" MaxWidth="200" TextTrimming="CharacterEllipsis"/>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
 
             <Panel>
                 <TextBlock Text="{Binding EmptyMessage}" Classes="muted" TextWrapping="Wrap"
